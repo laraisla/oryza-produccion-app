@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TiendaRelámpago — laboratorio de datos</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>TiendaRelámpago <span>laboratorio de datos</span></h1>
+    <p>Venta flash de zapatillas: cada herramienta resuelve un problema distinto sobre los mismos datos.</p>
+  </header>
+
+  <main>
+    <section class="paneles">
+      <article class="card" id="pg" style="--motor: var(--c-postgres)">
+        <h2>PostgreSQL <small>base relacional (RDBMS)</small></h2>
+        <p class="que">Pedidos, pagos y stock con transacciones: o se hace todo, o no se hace nada.</p>
+        <dl class="cifras">
+          <div><dt>Stock Postgres</dt><dd id="stock-pg">—</dd></div>
+          <div><dt>Pedidos</dt><dd id="pedidos">—</dd></div>
+          <div><dt>Pagos</dt><dd id="pagos">—</dd></div>
+        </dl>
+        <div class="acciones">
+          <button id="btn-flash">Iniciar venta flash (50 compradores, 10 pares)</button>
+          <button id="btn-fallo" class="sec">Probar pago fallido (rollback)</button>
+        </div>
+        <p class="resultado" id="res-pg" role="status">Pulsa «Iniciar venta flash»: se venderán exactamente 10 y el stock nunca será negativo.</p>
+      </article>
+
+      <article class="card" id="rd" style="--motor: var(--c-redis)">
+        <h2>Redis <small>NoSQL clave-valor, en memoria</small></h2>
+        <p class="que">Carritos que expiran solos, contador de stock atómico, ranking en vivo y límite de intentos.</p>
+        <dl class="cifras">
+          <div><dt>Stock Redis</dt><dd id="stock-rd">—</dd></div>
+          <div><dt>Carrito «demo»</dt><dd id="carrito">sin carrito</dd></div>
+        </dl>
+        <div class="acciones">
+          <button id="btn-carrito">Guardar carrito (vence en 5 s)</button>
+        </div>
+        <h3>Más vistos (ranking en vivo)</h3>
+        <ol class="ranking" id="ranking"><li class="vacio">Inicia una venta flash para llenar el ranking.</li></ol>
+      </article>
+
+      <article class="card" id="dc" style="--motor: var(--c-docs)">
+        <h2>Documentos <small>NoSQL · Documentos estilo Mongo sobre PostgreSQL JSONB</small></h2>
+        <p class="que">Cada producto guarda atributos distintos (zapatilla: talla y suela; reloj: batería y correa). Se busca por campos anidados.</p>
+        <div class="ejemplos">
+          <button class="chip" data-f='{"atributos":{"suela":"goma"}}'>suela: goma</button>
+          <button class="chip" data-f='{"atributos":{"correa":"silicona"}}'>correa: silicona</button>
+          <button class="chip" data-f='{"categoria":"calzado"}'>categoría: calzado</button>
+        </div>
+        <form id="form-doc">
+          <label for="filtro">Filtro (JSON)</label>
+          <input id="filtro" value='{"atributos":{"suela":"goma"}}' spellcheck="false" />
+          <button type="submit">Buscar</button>
+        </form>
+        <p class="resultado" id="res-dc" role="status"></p>
+        <div id="docs" class="docs"></div>
+      </article>
+
+      <article class="card" id="wh" style="--motor: var(--c-wh)">
+        <h2>Data warehouse <small>DuckDB hace de Redshift/Exadata a escala local</small></h2>
+        <p class="que">Un ETL copia los pedidos pagados desde PostgreSQL a una tabla analítica para responder preguntas de negocio.</p>
+        <div class="acciones"><button id="btn-etl">Ejecutar ETL y analizar</button></div>
+        <p class="resultado" id="res-wh" role="status"></p>
+        <h3>Ingresos por categoría</h3>
+        <div id="chart-cat" class="barras-h"></div>
+        <h3>Pedidos por hora (últimas 24 h)</h3>
+        <div id="chart-hora" class="barras-v" role="img" aria-label="Pedidos por hora"></div>
+        <h3>Rotación: más unidades vendidas</h3>
+        <ol class="ranking" id="rotacion"></ol>
+      </article>
+    </section>
+
+    <aside class="log" aria-label="Consultas en vivo">
+      <h2>Consultas en vivo</h2>
+      <ul class="leyenda">
+        <li style="--motor: var(--c-postgres)">PostgreSQL</li>
+        <li style="--motor: var(--c-redis)">Redis</li>
+        <li style="--motor: var(--c-docs)">Documentos</li>
+        <li style="--motor: var(--c-wh)">Warehouse</li>
+      </ul>
+      <ol id="log" aria-live="off"></ol>
+    </aside>
+  </main>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
