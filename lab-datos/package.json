@@ -1,0 +1,19 @@
+{
+  "name": "lab-datos-tienda-relampago",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Laboratorio de datos: PostgreSQL, Redis, documentos JSONB y data warehouse en una venta flash",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test --test-concurrency=1 test/"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "^2.0.1-r.1",
+    "@electric-sql/pglite": "^0.6.3",
+    "ioredis": "^6.2.0"
+  }
+}
