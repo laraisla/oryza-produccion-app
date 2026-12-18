@@ -34,25 +34,35 @@ export async function createWarehouse() {
     pedido_id INTEGER, producto_id VARCHAR, categoria VARCHAR, usuario VARCHAR,
     cantidad INTEGER, total_cents INTEGER, creado TIMESTAMP)`);
 
+  // Los ETL se encolan: dos recargas simultáneas intercalarían DELETE e INSERT y duplicarían filas.
+  let cola = Promise.resolve();
+  const enCola = (tarea) => {
+    const turno = cola.then(tarea);
+    cola = turno.catch(() => {});
+    return turno;
+  };
+
   const utc = (d) => new Date(d).toISOString().slice(0, 19).replace("T", " ");
+
+  const cargar = async (rel) => {
+    const filas = await rel.pedidosPagados();
+    const t0 = performance.now();
+    await run("DELETE FROM fact_ventas");
+    for (const f of filas) {
+      await run(
+        "INSERT INTO fact_ventas VALUES (?, ?, ?, ?, ?, ?, CAST(? AS TIMESTAMP))",
+        [f.pedido_id, f.producto_id, f.categoria, f.usuario, f.cantidad, f.total_cents, utc(f.creado)],
+        { silencioso: true },
+      );
+    }
+    // Una sola línea en el panel por carga, no una por fila.
+    logQuery("warehouse", `INSERT INTO fact_ventas … (${filas.length} filas desde Postgres)`, performance.now() - t0);
+    return { filas: filas.length };
+  };
 
   return {
     /** Recarga completa desde Postgres: idempotente. */
-    async etl(rel) {
-      const filas = await rel.pedidosPagados();
-      const t0 = performance.now();
-      await run("DELETE FROM fact_ventas");
-      for (const f of filas) {
-        await run(
-          "INSERT INTO fact_ventas VALUES (?, ?, ?, ?, ?, ?, CAST(? AS TIMESTAMP))",
-          [f.pedido_id, f.producto_id, f.categoria, f.usuario, f.cantidad, f.total_cents, utc(f.creado)],
-          { silencioso: true },
-        );
-      }
-      // Una sola línea en el panel por carga, no una por fila.
-      logQuery("warehouse", `INSERT INTO fact_ventas … (${filas.length} filas desde Postgres)`, performance.now() - t0);
-      return { filas: filas.length };
-    },
+    etl: (rel) => enCola(() => cargar(rel)),
 
     async ventasPorCategoria() {
       const r = await consultar(`

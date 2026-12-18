@@ -67,3 +67,10 @@ test("una venta nueva aparece solo después de otro ETL", async () => {
   assert.equal(unidades(await w.ventasPorCategoria()), antes + 1);
   w.cerrar();
 });
+
+test("dos ETL simultáneos no duplican filas", async () => {
+  const { rel, w } = await conHistorial();
+  await Promise.all([w.etl(rel), w.etl(rel)]);
+  assert.equal(unidades(await w.ventasPorCategoria()), (await rel.pedidosPagados()).reduce((s, p) => s + p.cantidad, 0));
+  w.cerrar();
+});
